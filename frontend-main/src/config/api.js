@@ -1,0 +1,5 @@
+const API_BASE_URL = process.env.REACT_APP_API_BASE_URL || "/api";
+const CONSTRUCTOR_API_URL = process.env.REACT_APP_CONSTRUCTOR_API_URL || "";
+const WEATHER_API_KEY = process.env.REACT_APP_WEATHER_API_KEY || "";
+
+export { API_BASE_URL, CONSTRUCTOR_API_URL, WEATHER_API_KEY };

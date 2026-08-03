@@ -1,0 +1,92 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+      # Enable after you add certificates to ./nginx/certs
+      # - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    networks:
+      - public
+      - private
+
+  frontend:
+    build:
+      context: ./frontend-main
+      dockerfile: Dockerfile
+      args:
+        REACT_APP_API_BASE_URL: ${REACT_APP_API_BASE_URL:-/api}
+        REACT_APP_CONSTRUCTOR_API_URL: ${REACT_APP_CONSTRUCTOR_API_URL:-}
+        REACT_APP_WEATHER_API_KEY: ${REACT_APP_WEATHER_API_KEY:-}
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    networks:
+      - private
+
+  backend:
+    build:
+      context: ./backend-main
+      dockerfile: Dockerfile
+    env_file:
+      - ./secrets/backend.env
+    depends_on:
+      - database
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    networks:
+      - private
+
+  database:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    env_file:
+      - ./secrets/database.env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - private
+
+volumes:
+  postgres_data:
+
+networks:
+  public:
+  private:
+    internal: true
